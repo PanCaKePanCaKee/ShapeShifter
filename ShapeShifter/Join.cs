@@ -10,17 +10,19 @@ namespace ShapeShifter;
 public static class Join
 {
     private static bool ApplyOutfitPending = false;
+    private static bool WelcomeMessagePending = false;
 
     [HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnGameJoined))]
     [HarmonyPostfix]
     public static void OnGameJoined()
     {
         ApplyOutfitPending = true;
+        WelcomeMessagePending = true;
 
         if (ShapeShifterPlugin.Debug.Value)
         {
             ShapeShifterPlugin.Logger.LogInfo(
-                "Joined game. Waiting for LocalPlayer before applying outfit."
+                "Joined game. Waiting for LocalPlayer before applying outfit and showing welcome message."
             );
         }
     }
@@ -29,16 +31,49 @@ public static class Join
     [HarmonyPostfix]
     public static void Update()
     {
-        if (!ApplyOutfitPending)
-            return;
-
         var player = PlayerControl.LocalPlayer;
 
         if (player == null)
             return;
 
-        ApplyOutfitPending = false;
-        ApplyCurrentOutfit(player);
+        if (ApplyOutfitPending)
+        {
+            ApplyOutfitPending = false;
+            ApplyCurrentOutfit(player);
+        }
+
+        if (WelcomeMessagePending)
+        {
+            if (!ShapeShifterPlugin.HideWelcomeMessage.Value)
+            {
+                if (HudManager.Instance != null &&
+                    HudManager.Instance.Chat != null)
+                {
+                    WelcomeMessagePending = false;
+
+                    HudManager.Instance.Chat.AddChat(
+                        player,
+                        $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄</b></size></color>\n" +
+                        $"Do <#AAFFAA>/addfit</color> to save your current outfit.\n" +
+                        $"Use the < > keys or swipe to cycle through outfits.\n" +
+                        $"Do <#AAFFAA>/deletefit</color> to delete your current outfit.\n" +
+                        $"Do <#AAFFAA>/hide</color> to hide this message in the future."
+                    );
+
+                    if (ShapeShifterPlugin.Debug.Value)
+                    {
+                        ShapeShifterPlugin.Logger.LogInfo(
+                            "Displayed ShapeShifter welcome message."
+                        );
+                    }
+                }
+            }
+            else
+            {
+                // Don't keep waiting forever if the user has hidden it.
+                WelcomeMessagePending = false;
+            }
+        }
     }
 
     private static void ApplyCurrentOutfit(PlayerControl player)
