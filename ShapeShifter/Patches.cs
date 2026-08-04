@@ -696,6 +696,28 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
         if (!string.IsNullOrEmpty(outfit.namePlate))
             player.RpcSetNamePlate(outfit.namePlate);
     }
+    public static void ChangePageDelta(int delta, PlayerCustomizationMenu __instance)
+    {
+        if (!Initialized || Outfits.Count == 0)
+            return;
+
+        CurrentPage += delta;
+
+        if (CurrentPage < 0)
+            CurrentPage = Outfits.Count - 1;
+        else if (CurrentPage >= Outfits.Count)
+            CurrentPage = 0;
+
+        Apply(__instance);
+        UI.UpdatePage(CurrentPage, Outfits.Count);
+
+        if (ShapeShifterPlugin.Debug.Value)
+        {
+            ShapeShifterPlugin.Logger.LogInfo(
+                $"Opened outfit page {CurrentPage} via arrow click"
+            );
+        }
+    }
 
     public static bool CheckInput(bool toLeft)
     {
