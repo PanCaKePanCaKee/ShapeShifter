@@ -20,11 +20,13 @@ public static class UI
 
         pageText = CreateTextObject(template, menu.transform, new Vector3(3f, 1.9f, -3f), 4f);
         
-        leftArrow = CreateTextObject(template, menu.transform, new Vector3(1.85f, -0.15f, -3f), 10f);
-        leftArrow.text = "◀";
+        leftArrow = CreateClickableArrow(template, menu.transform, new Vector3(1.85f, -0.15f, -3f), "<", 10f, () => {
+            Patches.ChangePageDelta(-1, menu);
+        });
 
-        rightArrow = CreateTextObject(template, menu.transform, new Vector3(4.15f, -0.15f, -3f), 10f);
-        rightArrow.text = ">";
+        rightArrow = CreateClickableArrow(template, menu.transform, new Vector3(4.15f, -0.15f, -3f), ">", 10f, () => {
+            Patches.ChangePageDelta(1, menu);
+        });
 
         UpdatePage(currentPage, totalPages);
     }
@@ -61,13 +63,29 @@ public static class UI
         return tmp;
     }
 
+    private static TextMeshPro CreateClickableArrow(TextMeshPro template, Transform parent, Vector3 localPosition, string text, float fontSize, System.Action onClick)
+    {
+        var tmp = CreateTextObject(template, parent, localPosition, fontSize);
+        tmp.text = text;
+
+        var go = tmp.gameObject;
+
+        var collider = go.AddComponent<BoxCollider2D>();
+        collider.size = new Vector2(0.8f, 0.8f);
+
+        var button = go.AddComponent<PassiveButton>();
+        button.OnClick.AddListener((UnityEngine.Events.UnityAction)onClick);
+        button.enabled = true;
+
+        return tmp;
+    }
+
     public static void UpdatePage(int currentPage, int totalPages)
     {
         if (pageText != null)
         {
             if (currentPage == 0)
             {
-               
                 pageText.text = "Unsaved Outfit";
             }
             else
