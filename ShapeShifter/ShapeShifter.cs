@@ -1,20 +1,21 @@
+
 using System.IO;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
-using UnityEngine;
 
-namespace OutfitChanger;
+namespace ShapeShifter;
 
 [BepInAutoPlugin]
 [BepInProcess("Among Us.exe")]
-public partial class OutfitChangerPlugin : BasePlugin
+public partial class ShapeShifterPlugin : BasePlugin
 {
-    public Harmony Harmony { get; } = new(Id);
+    public Harmony Harmony { get; } = new Harmony("pancake.shapeshifter");
 
-    public static ConfigEntry<string> OutfitFolder { get; private set; }
+    public static ConfigEntry<string> OutfitFolderPath { get; private set; }
+    public static ConfigEntry<bool> Debug { get; private set; }
 
     public static ManualLogSource Logger { get; set; }
 
@@ -22,16 +23,29 @@ public partial class OutfitChangerPlugin : BasePlugin
     {
         Logger = Log;
 
+        Debug = Config.Bind(
+            "General",
+            "Debug",
+            false,
+            "Enable debug logging."
+        );
 
-        var path = Path.Combine(Paths.GameRootPath, "Outfits");
-        if (!Directory.Exists(path))
-            Directory.CreateDirectory(path);
-        OutfitFolder = Config.Bind(
+        OutfitFolderPath = Config.Bind(
             "General",
             "OutfitFolder",
-            path,
-            "The folder where outfits are loaded from."
+            Path.Combine(Paths.GameRootPath, "Outfits"),
+            "The folder where outfits are saved and loaded from."
         );
+
+        if (!Directory.Exists(OutfitFolderPath.Value))
+            Directory.CreateDirectory(OutfitFolderPath.Value);
+
+        if (Debug.Value)
+        {
+            Logger.LogInfo(
+                $"Outfit folder: {OutfitFolderPath.Value}"
+            );
+        }
 
         Harmony.PatchAll();
     }
