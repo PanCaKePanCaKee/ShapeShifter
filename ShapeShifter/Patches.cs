@@ -1,4 +1,3 @@
-```csharp
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -724,4 +723,3 @@ public class Root
 {
     public Customization customization { get; set; }
 }
-```
