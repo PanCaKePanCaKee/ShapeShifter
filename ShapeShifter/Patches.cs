@@ -16,7 +16,7 @@ public class Patches
 
     [HarmonyPatch(typeof(PlayerCustomizationMenu), nameof(PlayerCustomizationMenu.Start))]
     [HarmonyPostfix]
-    public static void Start()
+    public static void Start(PlayerCustomizationMenu __instance)
     {
         Outfits = new();
         CurrentPage = 0;
@@ -84,10 +84,36 @@ public class Patches
         Initialized = true;
         CurrentPage = 0;
 
+
+        var player = PlayerControl.LocalPlayer;
+        if (player != null && player.CurrentOutfit != null)
+        {
+            var currentCustomization = new Customization
+            {
+                colorID = player.CurrentOutfit.ColorId,
+                hat = player.CurrentOutfit.HatId,
+                skin = player.CurrentOutfit.SkinId,
+                visor = player.CurrentOutfit.VisorId,
+                pet = player.CurrentOutfit.PetId,
+                namePlate = player.CurrentOutfit.NamePlateId
+            };
+
+            for (int i = 0; i < Outfits.Count; i++)
+            {
+                if (AreCustomizationsEqual(currentCustomization, Outfits[i]))
+                {
+                    CurrentPage = i;
+                    break;
+                }
+            }
+        }
+
+        UI.Initialize(__instance, Outfits.Count, CurrentPage);
+
         if (ShapeShifterPlugin.Debug.Value)
         {
             ShapeShifterPlugin.Logger.LogInfo(
-                $"{Outfits.Count} outfits loaded. ShapeShifter active."
+                $"{Outfits.Count} outfits loaded. ShapeShifter active on page {CurrentPage}."
             );
         }
     }
@@ -99,7 +125,7 @@ public class Patches
         if (!Initialized || Outfits.Count == 0)
             return;
 
-        if (CheckInput(true))
+        if (CheckInput(true)) 
         {
             CurrentPage--;
 
@@ -107,6 +133,9 @@ public class Patches
                 CurrentPage = Outfits.Count - 1;
 
             Apply(__instance);
+            
+
+            UI.UpdatePage(CurrentPage, Outfits.Count);
 
             if (ShapeShifterPlugin.Debug.Value)
             {
@@ -115,7 +144,7 @@ public class Patches
                 );
             }
         }
-        else if (CheckInput(false))
+        else if (CheckInput(false)) 
         {
             CurrentPage++;
 
@@ -123,6 +152,9 @@ public class Patches
                 CurrentPage = 0;
 
             Apply(__instance);
+            
+
+            UI.UpdatePage(CurrentPage, Outfits.Count);
 
             if (ShapeShifterPlugin.Debug.Value)
             {
