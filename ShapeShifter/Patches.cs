@@ -134,16 +134,56 @@ public class Patches
     }
 
     static void Apply(PlayerCustomizationMenu __instance)
+{
+    if (!Initialized || Outfits.Count == 0)
+        return;
+
+    var outfit = Outfits[CurrentPage];
+
+
+    SetOutfit(outfit);
+
+    var folder = ShapeShifterPlugin.OutfitFolderPath.Value;
+
+    try
     {
-        if (!Initialized || Outfits.Count == 0)
-            return;
+        Directory.CreateDirectory(folder);
 
-        SetOutfit(Outfits[CurrentPage]);
+        var root = new Root
+        {
+            customization = outfit
+        };
 
-        __instance.PreviewArea.UpdateFromLocalPlayer(
-            PlayerMaterial.MaskType.None
+        string json = JsonSerializer.Serialize(
+            root,
+            new JsonSerializerOptions
+            {
+                WriteIndented = true
+            }
+        );
+
+        string tempPath = Path.Combine(folder, ".outfit_temp.txt");
+
+        File.WriteAllText(tempPath, json);
+
+        if (ShapeShifterPlugin.Debug.Value)
+        {
+            ShapeShifterPlugin.Logger.LogInfo(
+                $"Selected outfit saved to {tempPath}"
+            );
+        }
+    }
+    catch (Exception e)
+    {
+        ShapeShifterPlugin.Logger.LogError(
+            $"Failed saving selected outfit to .outfit_temp.txt: {e}"
         );
     }
+
+    __instance.PreviewArea.UpdateFromLocalPlayer(
+        PlayerMaterial.MaskType.None
+    );
+}
 
     [HarmonyPatch(typeof(ModManager), nameof(ModManager.LateUpdate))]
     [HarmonyPostfix]
@@ -152,18 +192,19 @@ public class Patches
         __instance.ShowModStamp();
     }
 
-    [HarmonyPatch(typeof(ChatController), nameof(ChatController.SendChat))]
-    [HarmonyPrefix]
-    public static bool SendChat(ChatController __instance)
+[HarmonyPatch(typeof(ChatController), nameof(ChatController.SendChat))]
+[HarmonyPrefix]
+public static bool SendChat(ChatController __instance)
+{
+    if (!LobbyBehaviour.Instance)
+        return true;
+
+    string text = __instance.freeChatField.Text;
+
+  
+
+    if (text.StartsWith("/addfit", StringComparison.OrdinalIgnoreCase))
     {
-        if (!LobbyBehaviour.Instance)
-            return true;
-
-        string text = __instance.freeChatField.Text;
-
-        if (!text.StartsWith("/addfit", StringComparison.OrdinalIgnoreCase))
-            return true;
-
         var player = PlayerControl.LocalPlayer;
 
         if (player?.CurrentOutfit == null)
@@ -214,8 +255,8 @@ public class Patches
 
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
-            $"<align=left><size=3><#AAAAFF>ShapeShifter:</size></color>\n" +
-            $"Saved outfit as\n<#AAFFAA>{dest}</color>"
+            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+            $"Saved outfit as:\n<size=1.5><#AAFFAA>{dest}</color>"
         );
 
         if (ShapeShifterPlugin.Debug.Value)
@@ -228,6 +269,192 @@ public class Patches
         return false;
     }
 
+
+    if (text.StartsWith("/deletefit", StringComparison.OrdinalIgnoreCase))
+    {
+        var folder = ShapeShifterPlugin.OutfitFolderPath.Value;
+
+        if (!Directory.Exists(folder))
+            Directory.CreateDirectory(folder);
+
+        int deleteNumber = CurrentPage;
+
+        if (deleteNumber == 0)
+        {
+        HudManager.Instance.Chat.AddChat(
+            PlayerControl.LocalPlayer,
+            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+            $"Current outfit cannot be deleted"
+        );
+
+            __instance.freeChatField.Clear();
+            __instance.UpdateChatMode();
+
+            return false;
+        }
+
+        string deletePath = Path.Combine(
+            folder,
+            $"outfit{deleteNumber}.txt"
+        );
+
+        if (!File.Exists(deletePath))
+        {
+            HudManager.Instance.Chat.AddChat(
+                PlayerControl.LocalPlayer,
+                $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+                $"Outfit {deleteNumber} does not exist."
+            );
+
+            __instance.freeChatField.Clear();
+            __instance.UpdateChatMode();
+
+            return false;
+        }
+
+        try
+        {
+            int highestNumber = 0;
+
+            var files = Directory.GetFiles(
+                folder,
+                "outfit*.txt"
+            );
+
+            foreach (var file in files)
+            {
+                string name = Path.GetFileNameWithoutExtension(file);
+
+                if (!name.StartsWith(
+                        "outfit",
+                        StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                string numberText = name.Substring("outfit".Length);
+
+                if (int.TryParse(numberText, out int number))
+                {
+                    if (number > highestNumber)
+                        highestNumber = number;
+                }
+            }
+
+
+            File.Delete(deletePath);
+
+
+            for (int n = deleteNumber + 1;
+                 n <= highestNumber;
+                 n++)
+            {
+                string source = Path.Combine(
+                    folder,
+                    $"outfit{n}.txt"
+                );
+
+                string destination = Path.Combine(
+                    folder,
+                    $"outfit{n - 1}.txt"
+                );
+
+                if (!File.Exists(source))
+                    continue;
+
+                File.Copy(
+                    source,
+                    destination,
+                    true
+                );
+
+                File.Delete(source);
+            }
+
+            Outfits = new();
+
+            string outfit0Path = Path.Combine(
+                folder,
+                ".outfit0"
+            );
+
+            if (File.Exists(outfit0Path))
+            {
+                var json = File.ReadAllText(outfit0Path);
+                var root = JsonSerializer.Deserialize<Root>(json);
+
+                if (root?.customization != null)
+                    Outfits.Add(root.customization);
+            }
+
+            var remainingFiles = Directory.GetFiles(
+                folder,
+                "outfit*.txt"
+            );
+
+            Array.Sort(
+                remainingFiles,
+                StringComparer.OrdinalIgnoreCase
+            );
+
+            foreach (var file in remainingFiles)
+            {
+                var json = File.ReadAllText(file);
+                var root = JsonSerializer.Deserialize<Root>(json);
+
+                if (root?.customization != null)
+                    Outfits.Add(root.customization);
+            }
+
+            if (Outfits.Count > 0)
+            {
+                if (CurrentPage >= Outfits.Count)
+                    CurrentPage = Outfits.Count - 1;
+
+                SetOutfit(Outfits[CurrentPage]);
+
+                var tempRoot = new Root
+                {
+                    customization = Outfits[CurrentPage]
+                };
+
+                string tempJson = JsonSerializer.Serialize(
+                    tempRoot,
+                    new JsonSerializerOptions
+                    {
+                        WriteIndented = true
+                    }
+                );
+
+                File.WriteAllText(
+                    Path.Combine(
+                        folder,
+                        ".outfit_temp.txt"
+                    ),
+                    tempJson
+                );
+            }
+
+            __instance.freeChatField.Clear();
+            __instance.UpdateChatMode();
+
+            HudManager.Instance.Chat.AddChat(
+                PlayerControl.LocalPlayer,
+                $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+                $"Deleted outfit {deleteNumber}."
+            );
+           
+        }
+        catch (Exception e)
+        {
+            ShapeShifterPlugin.Logger.LogError(
+                $"Failed deleting outfit {deleteNumber}: {e}"
+            );
+        }
+
+        return false;
+    }
+
+  return true;
+}
     public static void SaveTemp()
     {
         var player = PlayerControl.LocalPlayer;
