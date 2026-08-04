@@ -70,7 +70,6 @@ public static class Join
             }
             else
             {
-                // Don't keep waiting forever if the user has hidden it.
                 WelcomeMessagePending = false;
             }
         }
