@@ -72,8 +72,14 @@ public static class UI
 
         var collider = go.AddComponent<BoxCollider2D>();
         collider.size = new Vector2(0.8f, 0.8f);
+        collider.isTrigger = true; 
 
         var button = go.AddComponent<PassiveButton>();
+        
+        
+        button.OnClick = new UnityEngine.UI.Button.ButtonClickedEvent();
+        button.OnMouseOver = new UnityEngine.Events.UnityEvent();
+        button.OnMouseOut = new UnityEngine.Events.UnityEvent();
         button.OnClick.AddListener((UnityEngine.Events.UnityAction)onClick);
         button.enabled = true;
 
