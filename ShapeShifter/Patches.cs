@@ -327,7 +327,7 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
             $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
-            $"You cannot delete your original outfit."
+            $"You cannot delete your unsaved outfit."
         );
 
         __instance.freeChatField.Clear();
