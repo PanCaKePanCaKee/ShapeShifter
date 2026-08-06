@@ -288,7 +288,7 @@ public static bool SendChat(ChatController __instance)
 
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
-            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
             $"Saved outfit as:\n<size=1.5><#AAFFAA>{dest}</color>"
         );
 
@@ -326,7 +326,7 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
     {
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
-            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
             $"You cannot delete your unsaved outfit."
         );
 
@@ -348,7 +348,7 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
     {
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
-            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
             $"Outfit {deleteNumber} does not exist."
         );
 
@@ -462,7 +462,7 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
 
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
-            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
             $"Deleted outfit {deleteNumber}."
         );
 
@@ -481,7 +481,7 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
 
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
-            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter⇄:</b></size></color>\n" +
+            $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
             $"Failed to delete outfit {deleteNumber}."
         );
     }
