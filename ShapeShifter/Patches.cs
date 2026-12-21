@@ -19,10 +19,50 @@ public class Patches
     [HarmonyPrefix]
     public static bool CheckColorPrefix(PlayerControl __instance)
     {
+        return ShouldAllowCosmeticChange(__instance);
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetHat))]
+    [HarmonyPrefix]
+    public static bool SetHatPrefix(PlayerControl __instance)
+    {
+        return ShouldAllowCosmeticChange(__instance);
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetPet))]
+    [HarmonyPrefix]
+    public static bool SetPetPrefix(PlayerControl __instance)
+    {
+        return ShouldAllowCosmeticChange(__instance);
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetSkin))]
+    [HarmonyPrefix]
+    public static bool SetSkinPrefix(PlayerControl __instance)
+    {
+        return ShouldAllowCosmeticChange(__instance);
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetVisor))]
+    [HarmonyPrefix]
+    public static bool SetVisorPrefix(PlayerControl __instance)
+    {
+        return ShouldAllowCosmeticChange(__instance);
+    }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.RpcSetNamePlate))]
+    [HarmonyPrefix]
+    public static bool SetNamePlatePrefix(PlayerControl __instance)
+    {
+        return ShouldAllowCosmeticChange(__instance);
+    }
+
+    static bool ShouldAllowCosmeticChange(PlayerControl player)
+    {
         if (!Initialized ||
             CurrentPage == 0 ||
             ApplyingOutfit ||
-            __instance != PlayerControl.LocalPlayer ||
+            player != PlayerControl.LocalPlayer ||
             UnityEngine.Object.FindObjectOfType<PlayerCustomizationMenu>() == null)
         {
             return true;
