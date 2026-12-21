@@ -13,6 +13,23 @@ public class Patches
     static List<Customization> Outfits = new();
     static int CurrentPage = 0;
     static bool Initialized = false;
+    static bool ApplyingOutfit = false;
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CmdCheckColor))]
+    [HarmonyPrefix]
+    public static bool CheckColorPrefix(PlayerControl __instance)
+    {
+        if (!Initialized ||
+            CurrentPage == 0 ||
+            ApplyingOutfit ||
+            __instance != PlayerControl.LocalPlayer ||
+            UnityEngine.Object.FindObjectOfType<PlayerCustomizationMenu>() == null)
+        {
+            return true;
+        }
+
+        return false;
+    }
 
     [HarmonyPatch(typeof(PlayerCustomizationMenu), nameof(PlayerCustomizationMenu.Start))]
     [HarmonyPostfix]
@@ -719,22 +736,32 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
         if (player == null)
             return;
 
-        player.CmdCheckColor((byte)outfit.colorID);
+        bool wasApplyingOutfit = ApplyingOutfit;
+        ApplyingOutfit = true;
 
-        if (!string.IsNullOrEmpty(outfit.hat))
-            player.RpcSetHat(outfit.hat);
+        try
+        {
+            player.CmdCheckColor((byte)outfit.colorID);
 
-        if (!string.IsNullOrEmpty(outfit.pet))
-            player.RpcSetPet(outfit.pet);
+            if (!string.IsNullOrEmpty(outfit.hat))
+                player.RpcSetHat(outfit.hat);
 
-        if (!string.IsNullOrEmpty(outfit.skin))
-            player.RpcSetSkin(outfit.skin);
+            if (!string.IsNullOrEmpty(outfit.pet))
+                player.RpcSetPet(outfit.pet);
 
-        if (!string.IsNullOrEmpty(outfit.visor))
-            player.RpcSetVisor(outfit.visor);
+            if (!string.IsNullOrEmpty(outfit.skin))
+                player.RpcSetSkin(outfit.skin);
 
-        if (!string.IsNullOrEmpty(outfit.namePlate))
-            player.RpcSetNamePlate(outfit.namePlate);
+            if (!string.IsNullOrEmpty(outfit.visor))
+                player.RpcSetVisor(outfit.visor);
+
+            if (!string.IsNullOrEmpty(outfit.namePlate))
+                player.RpcSetNamePlate(outfit.namePlate);
+        }
+        finally
+        {
+            ApplyingOutfit = wasApplyingOutfit;
+        }
     }
     public static void ChangePageDelta(int delta, PlayerCustomizationMenu __instance)
     {
