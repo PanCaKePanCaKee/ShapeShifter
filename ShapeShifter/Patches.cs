@@ -14,6 +14,7 @@ public class Patches
     static int CurrentPage = 0;
     static bool Initialized = false;
     static bool ApplyingOutfit = false;
+    static DateTime? ResetFitConfirmationExpiresAtUtc;
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CmdCheckColor))]
     [HarmonyPrefix]
@@ -57,9 +58,52 @@ public class Patches
         return ShouldAllowCosmeticChange(__instance);
     }
 
+    [HarmonyPatch(typeof(HatsTab), nameof(HatsTab.SelectHat))]
+    [HarmonyPrefix]
+    public static bool SelectHatPrefix()
+    {
+        return ShouldAllowCosmeticChange(PlayerControl.LocalPlayer);
+    }
+
+    [HarmonyPatch(typeof(PetsTab), nameof(PetsTab.SelectPet))]
+    [HarmonyPrefix]
+    public static bool SelectPetPrefix()
+    {
+        return ShouldAllowCosmeticChange(PlayerControl.LocalPlayer);
+    }
+
+    [HarmonyPatch(typeof(PlayerTab), nameof(PlayerTab.SelectColor))]
+    [HarmonyPrefix]
+    public static bool SelectColorPrefix()
+    {
+        return ShouldAllowCosmeticChange(PlayerControl.LocalPlayer);
+    }
+
+    [HarmonyPatch(typeof(SkinsTab), nameof(SkinsTab.SelectSkin))]
+    [HarmonyPrefix]
+    public static bool SelectSkinPrefix()
+    {
+        return ShouldAllowCosmeticChange(PlayerControl.LocalPlayer);
+    }
+
+    [HarmonyPatch(typeof(VisorsTab), nameof(VisorsTab.SelectVisor))]
+    [HarmonyPrefix]
+    public static bool SelectVisorPrefix()
+    {
+        return ShouldAllowCosmeticChange(PlayerControl.LocalPlayer);
+    }
+
+    [HarmonyPatch(typeof(NameplatesTab), nameof(NameplatesTab.SelectNameplate))]
+    [HarmonyPrefix]
+    public static bool SelectNameplatePrefix()
+    {
+        return ShouldAllowCosmeticChange(PlayerControl.LocalPlayer);
+    }
+
     static bool ShouldAllowCosmeticChange(PlayerControl player)
     {
-        if (!Initialized ||
+        if (player == null ||
+            !Initialized ||
             CurrentPage == 0 ||
             ApplyingOutfit ||
             player != PlayerControl.LocalPlayer ||
@@ -368,6 +412,85 @@ public static bool SendChat(ChatController __instance)
 
     string text = __instance.freeChatField.Text.Trim();
 
+    if (text.Equals("/resetfit", StringComparison.OrdinalIgnoreCase))
+    {
+        var now = DateTime.UtcNow;
+
+        if (!ResetFitConfirmationExpiresAtUtc.HasValue ||
+            now > ResetFitConfirmationExpiresAtUtc.Value)
+        {
+            ResetFitConfirmationExpiresAtUtc = now.AddSeconds(60);
+
+            HudManager.Instance.Chat.AddChat(
+                PlayerControl.LocalPlayer,
+                $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
+                $"This will delete every file in your outfit folder. Only use this to fix bugs. " +
+                $"Type /resetfit again within 60 seconds to confirm."
+            );
+        }
+        else
+        {
+            ResetFitConfirmationExpiresAtUtc = null;
+            var folder = ShapeShifterPlugin.OutfitFolderPath.Value;
+
+            try
+            {
+                if (Directory.Exists(folder))
+                {
+                    foreach (var file in Directory.GetFiles(folder))
+                        File.Delete(file);
+                }
+
+                Outfits.Clear();
+                CurrentPage = 0;
+                Initialized = true;
+                UI.UpdatePage(0, 0);
+
+                HudManager.Instance.Chat.AddChat(
+                    PlayerControl.LocalPlayer,
+                    $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
+                    $"All files in the outfit folder have been deleted."
+                );
+            }
+            catch (Exception e)
+            {
+                ShapeShifterPlugin.Logger.LogError(
+                    $"Failed resetting the outfit folder: {e}"
+                );
+
+                try
+                {
+                    LoadOutfits(folder);
+                    CurrentPage = Outfits.Count == 0
+                        ? 0
+                        : Math.Min(CurrentPage, Outfits.Count - 1);
+                    Initialized = true;
+                    UI.UpdatePage(CurrentPage, Outfits.Count);
+                }
+                catch (Exception refreshError)
+                {
+                    ShapeShifterPlugin.Logger.LogError(
+                        $"Failed refreshing outfits after reset error: {refreshError}"
+                    );
+
+                    Outfits.Clear();
+                    CurrentPage = 0;
+                    Initialized = true;
+                    UI.UpdatePage(0, 0);
+                }
+
+                HudManager.Instance.Chat.AddChat(
+                    PlayerControl.LocalPlayer,
+                    $"<align=left><size=2.5><b><#777777>⇄ShapeShifter:</b></size></color>\n" +
+                    $"Failed to reset the outfit folder. Check the log for details."
+                );
+            }
+        }
+
+        __instance.freeChatField.Clear();
+        __instance.UpdateChatMode();
+        return false;
+    }
    
     if (text.StartsWith("/addfit", StringComparison.OrdinalIgnoreCase))
     {
