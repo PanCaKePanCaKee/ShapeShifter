@@ -18,13 +18,26 @@ public static class UI
             return;
         }
 
-        pageText = CreateTextObject(template, menu.transform, new Vector3(3f, 1.9f, -3f), 4f);
+        var poolablePlayer = menu.GetComponentInChildren<PoolablePlayer>(true);
+        if (poolablePlayer == null)
+        {
+            ShapeShifterPlugin.Logger.LogWarning("UI Initialize failed: Could not find a PoolablePlayer anchor.");
+            return;
+        }
+
+        var anchor = poolablePlayer.transform;
+        pageText = CreateTextObject(
+            template,
+            anchor,
+            new Vector3(0f, 1.5f, -3f),
+            4f
+        );
         
-        leftArrow = CreateClickableArrow(template, menu.transform, new Vector3(1.85f, -0.15f, -3f), "<", 10f, () => {
+        leftArrow = CreateClickableArrow(template, anchor, new Vector3(-1.15f, -0.15f, -3f), "<", 10f, () => {
             Patches.ChangePageDelta(-1, menu);
         });
 
-        rightArrow = CreateClickableArrow(template, menu.transform, new Vector3(4.15f, -0.15f, -3f), ">", 10f, () => {
+        rightArrow = CreateClickableArrow(template, anchor, new Vector3(1.15f, -0.15f, -3f), ">", 10f, () => {
             Patches.ChangePageDelta(1, menu);
         });
 

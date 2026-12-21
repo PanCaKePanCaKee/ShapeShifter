@@ -27,50 +27,22 @@ public class Patches
         if (!Directory.Exists(folder))
             Directory.CreateDirectory(folder);
 
+        if (PlayerControl.LocalPlayer?.CurrentOutfit == null)
+        {
+            if (ShapeShifterPlugin.Debug.Value)
+            {
+                ShapeShifterPlugin.Logger.LogInfo(
+                    "Waiting for the local player's outfit before initializing."
+                );
+            }
+
+            return;
+        }
+
         SaveTemp();
         CopyTemp();
 
-        var outfit0Path = Path.Combine(folder, ".outfit0");
-
-        if (File.Exists(outfit0Path))
-        {
-            try
-            {
-                var json = File.ReadAllText(outfit0Path);
-                var root = JsonSerializer.Deserialize<Root>(json);
-
-                if (root?.customization != null)
-                    Outfits.Add(root.customization);
-            }
-            catch (Exception e)
-            {
-                ShapeShifterPlugin.Logger.LogError(
-                    $"Failed loading .outfit0: {e}"
-                );
-            }
-        }
-
-        var files = Directory.GetFiles(folder, "outfit*.txt");
-
-        Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var file in files)
-        {
-            try
-            {
-                var json = File.ReadAllText(file);
-                var root = JsonSerializer.Deserialize<Root>(json);
-
-                if (root?.customization != null)
-                    Outfits.Add(root.customization);
-            }
-            catch (Exception e)
-            {
-                ShapeShifterPlugin.Logger.LogError(
-                    $"Failed loading outfit {file}: {e}"
-                );
-            }
-        }
+        LoadOutfits(folder);
 
         if (Outfits.Count == 0)
         {
@@ -118,10 +90,114 @@ public class Patches
         }
     }
 
+    static void LoadOutfits(string folder)
+    {
+        Outfits.Clear();
+
+        var outfit0Path = Path.Combine(folder, ".outfit0");
+
+        if (File.Exists(outfit0Path))
+        {
+            try
+            {
+                var json = File.ReadAllText(outfit0Path);
+                var root = JsonSerializer.Deserialize<Root>(json);
+
+                if (root?.customization != null)
+                    Outfits.Add(root.customization);
+            }
+            catch (Exception e)
+            {
+                ShapeShifterPlugin.Logger.LogError(
+                    $"Failed loading .outfit0: {e}"
+                );
+            }
+        }
+
+        var files = Directory.GetFiles(folder, "outfit*.txt");
+        Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var file in files)
+        {
+            try
+            {
+                var json = File.ReadAllText(file);
+                var root = JsonSerializer.Deserialize<Root>(json);
+
+                if (root?.customization != null)
+                    Outfits.Add(root.customization);
+            }
+            catch (Exception e)
+            {
+                ShapeShifterPlugin.Logger.LogError(
+                    $"Failed loading outfit {file}: {e}"
+                );
+            }
+        }
+    }
+
+    static void RefreshOpenMenu(string folder)
+    {
+        var menu = UnityEngine.Object.FindObjectOfType<PlayerCustomizationMenu>();
+
+        if (menu == null || !Initialized)
+            return;
+
+        LoadOutfits(folder);
+
+        if (Outfits.Count == 0)
+        {
+            Initialized = false;
+            return;
+        }
+
+        var currentOutfit = PlayerControl.LocalPlayer?.CurrentOutfit;
+        if (currentOutfit != null)
+        {
+            var currentCustomization = new Customization
+            {
+                colorID = currentOutfit.ColorId,
+                hat = currentOutfit.HatId,
+                skin = currentOutfit.SkinId,
+                visor = currentOutfit.VisorId,
+                pet = currentOutfit.PetId,
+                namePlate = currentOutfit.NamePlateId
+            };
+
+            for (int i = 0; i < Outfits.Count; i++)
+            {
+                if (AreCustomizationsEqual(currentCustomization, Outfits[i]))
+                {
+                    CurrentPage = i;
+                    break;
+                }
+            }
+        }
+
+        if (CurrentPage >= Outfits.Count)
+            CurrentPage = Outfits.Count - 1;
+
+        if (CurrentPage < 0)
+            CurrentPage = 0;
+
+        UI.UpdatePage(CurrentPage, Outfits.Count);
+        menu.PreviewArea.UpdateFromLocalPlayer(
+            PlayerMaterial.MaskType.None
+        );
+    }
+
     [HarmonyPatch(typeof(PlayerCustomizationMenu), nameof(PlayerCustomizationMenu.Update))]
     [HarmonyPostfix]
     public static void Update(PlayerCustomizationMenu __instance)
     {
+        if (!Initialized)
+        {
+            if (PlayerControl.LocalPlayer?.CurrentOutfit == null)
+                return;
+
+            Start(__instance);
+        }
+
         if (!Initialized || Outfits.Count == 0)
             return;
 
@@ -282,6 +358,7 @@ public static bool SendChat(ChatController __instance)
         while (File.Exists(dest));
 
         File.WriteAllText(dest, json);
+        RefreshOpenMenu(folder);
 
         __instance.freeChatField.Clear();
         __instance.UpdateChatMode();
@@ -386,46 +463,7 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
         }
 
 
-        Outfits.Clear();
-
-        var outfit0Path = Path.Combine(
-            folder,
-            ".outfit0"
-        );
-
-        if (File.Exists(outfit0Path))
-        {
-            var json = File.ReadAllText(outfit0Path);
-            var root = JsonSerializer.Deserialize<Root>(json);
-
-            if (root?.customization != null)
-                Outfits.Add(root.customization);
-        }
-
-        var files = Directory.GetFiles(
-            folder,
-            "outfit*.txt"
-        );
-
-        Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var file in files)
-        {
-            try
-            {
-                var json = File.ReadAllText(file);
-                var root = JsonSerializer.Deserialize<Root>(json);
-
-                if (root?.customization != null)
-                    Outfits.Add(root.customization);
-            }
-            catch (Exception e)
-            {
-                ShapeShifterPlugin.Logger.LogError(
-                    $"Failed loading outfit {file}: {e}"
-                );
-            }
-        }
+        LoadOutfits(folder);
 
         if (CurrentPage >= Outfits.Count)
             CurrentPage = Outfits.Count - 1;
@@ -459,6 +497,8 @@ if (text.Equals("/deletefit", StringComparison.OrdinalIgnoreCase))
                 )
             );
         }
+
+        RefreshOpenMenu(folder);
 
         HudManager.Instance.Chat.AddChat(
             PlayerControl.LocalPlayer,
