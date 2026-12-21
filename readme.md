@@ -1,4 +1,15 @@
-# ShapeShifter
+# <p align="center">ShapeShifter
+<p align="center">
+  <a href="https://discord.gg/6QxrTPGJp2">
+    <img src="https://img.shields.io/badge/Discord-Join%20Server-5865F2?logo=discord&logoColor=white" alt="Discord">
+  </a>
+  <a href="https://github.com/PanCaKePanCaKee/ShapeShifter/releases/latest">
+    <img src="https://img.shields.io/github/v/release/PanCaKePanCaKee/ShapeShifter?label=Latest%20Release" alt="Latest Release">
+  </a>
+  <a href="https://github.com/PanCaKePanCaKee/ShapeShifter/releases">
+    <img src="https://img.shields.io/github/downloads/PanCaKePanCaKee/ShapeShifter/total?label=Downloads" alt="Downloads">
+  </a>
+</p>
 ShapeShifter is an among us mod that lets you easily save, load and delete outfits. You can also easily share outfits with others by sending them the files.
 To switch Outfits, go to the cosmetics menu and use arrow keys, Swipe, or use the Arrow buttons.
 If the color from your setting outfit is taken then you will get a different one.
