@@ -1,3 +1,4 @@
+# ShapeShifter
 ShapeShifter is an among us mod that lets you easily save, load and delete outfits. You can also easily share outfits with others by sending them the files.
 To switch Outfits, go to the cosmetics menu and use arrow keys, Swipe, or use the Arrow buttons.
 If the color from your setting outfit is taken then you will get a different one.
